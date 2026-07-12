@@ -7,8 +7,24 @@ import json
 from .models import ScanResult
 
 
-def to_json(results: list[ScanResult], indent: int = 2) -> str:
-    return json.dumps([r.to_dict() for r in results], indent=indent)
+def expiry_warning(result: ScanResult, threshold: int | None) -> bool:
+    """True if this result has a TLS cert expiring within `threshold` days."""
+    return (
+        threshold is not None
+        and result.tls is not None
+        and result.tls.days_remaining is not None
+        and result.tls.days_remaining <= threshold
+    )
+
+
+def to_json(results: list[ScanResult], indent: int = 2, warn_expiry: int | None = None) -> str:
+    payload = []
+    for r in results:
+        d = r.to_dict()
+        if warn_expiry is not None:
+            d["tls_expiry_warning"] = expiry_warning(r, warn_expiry)
+        payload.append(d)
+    return json.dumps(payload, indent=indent)
 
 
 def _status_cell(result: ScanResult) -> str:
@@ -19,12 +35,14 @@ def _status_cell(result: ScanResult) -> str:
     return str(result.http.status)
 
 
-def to_table(results: list[ScanResult]) -> str:
+def to_table(results: list[ScanResult], warn_expiry: int | None = None) -> str:
     rows = [("URL", "STATUS", "TLS(days)", "TECH", "TITLE")]
     for r in results:
         tls_days = ""
         if r.tls and r.tls.days_remaining is not None:
             tls_days = str(r.tls.days_remaining)
+            if expiry_warning(r, warn_expiry):
+                tls_days += "!"
         elif r.tls and r.tls.error:
             tls_days = "err"
         rows.append(

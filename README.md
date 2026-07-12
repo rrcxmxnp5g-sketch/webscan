@@ -12,6 +12,7 @@ cd webscan
 python3 -m webscan example.com https://example.org
 python3 -m webscan --json --timeout 3 example.com
 python3 -m webscan --file targets.txt
+python3 -m webscan --warn-expiry 30 https://example.org   # exit 1 if any cert expires within 30 days
 ```
 
 ## Test it
@@ -41,7 +42,7 @@ webscan/
 
 - [ ] Add `--output report.html` with a rendered HTML summary
 - [ ] Detect more technologies (add rows to `probes/fingerprint.py::_RULES`)
-- [ ] Flag TLS certs expiring within N days (`--warn-expiry`)
+- [x] Flag TLS certs expiring within N days (`--warn-expiry`)
 - [ ] Rate-limit / politeness delay between requests to one host
 - [ ] Parse `Content-Security-Policy` and grade header hygiene
 ```
